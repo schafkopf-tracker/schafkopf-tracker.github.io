@@ -30,3 +30,98 @@
  .bots-coach-modes button{flex-basis:86px;font-size:10px;padding:7px 4px}
  .bots-coach-intro{margin:12px 8px}
 }
+
+
+/* Stammtisch 7.30: Trainer und letzter Stich aus dem Kartenfaecher heraus.
+ * Fuenf echte Rasterzeilen statt einer unkontrollierten Coach-Zusatzzeile. */
+.bots-page:not(.bots-page-start){
+ --bots-quick-height:clamp(38px,5.5dvh,46px);
+ grid-template-rows:var(--bots-hud-height) var(--bots-quick-height) minmax(0,1fr) var(--bots-hand-height) var(--bots-tally-height);
+}
+.bots-quick-actions{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ height:100%;min-height:0;padding:4px 11px;
+ background:#ead7b4;border-bottom:1px solid #a48a61;
+ position:relative;z-index:3;
+}
+.bots-quick-actions button{
+ display:flex;align-items:center;justify-content:center;min-height:30px;
+ flex:1 1 0;max-width:380px;min-width:0;
+ background:#fff4d8;border:1px solid #b89a65;color:#4f3923;
+ border-radius:11px;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(11px,2.85vw,13px);font-weight:850;cursor:pointer;
+}
+.bots-quick-actions button:focus-visible,
+.bots-dialog-card button:focus-visible{outline:3px solid #ffce71;outline-offset:3px}
+.bots-quick-actions .bots-quick-coach{background:#e2f1e4;color:#20563a;border-color:#acc9b1}
+.bots-dialog-overlay{
+ position:fixed;inset:0;z-index:250;
+ display:flex;align-items:center;justify-content:center;
+ padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));
+ overflow:hidden;isolation:isolate;
+}
+.bots-dialog-backdrop{
+ position:absolute;inset:0;border:0;border-radius:0;
+ background:rgba(19,15,12,.84);cursor:pointer;z-index:0;
+}
+.bots-dialog-card{
+ position:relative;z-index:1;display:flex;flex-direction:column;
+ gap:13px;width:min(100%,560px);
+ max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ border-radius:20px;border:2px solid #d5b47a;background:#fff9eb;
+ box-shadow:0 12px 35px #0e090ac7;
+ padding:clamp(15px,4vw,25px);
+ color:#332920;
+}
+.bots-dialog-header{
+ display:flex;justify-content:space-between;align-items:center;gap:14px;
+ margin:0;padding:0 0 11px;border-bottom:1px solid #d9c9ad;
+}
+.bots-dialog-header h2{margin:0;font-size:clamp(18px,4.6vw,23px);line-height:1.2;color:#36291c}
+.bots-dialog-close{display:grid;place-items:center;flex:0 0 39px;
+ width:39px;height:39px;background:#fff;border:1px solid #ccb48c;
+ border-radius:12px;color:#61452b;font-size:19px;font-weight:850;cursor:pointer}
+.bots-dialog-return{width:100%;min-height:44px;background:#275f44;color:white;
+ border:0;border-radius:12px;font-size:14px;font-weight:850;cursor:pointer}
+.bots-dialog-subtitle{margin:0;color:#685844;font-size:13px;line-height:1.5}
+.bots-dialog-empty{padding:18px 10px;text-align:center;color:#655745;line-height:1.55;font-size:14px}
+.bots-trick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:clamp(5px,2vw,13px);align-items:start}
+.bots-trick-card{min-width:0;display:flex;flex-direction:column;align-items:center;
+ gap:7px;padding:8px 3px;border-radius:12px;background:#f5ebd6;border:2px solid transparent;text-align:center}
+.bots-trick-card-winning{background:#e7f2de;border-color:#49a169}
+.bots-trick-seat{font-size:clamp(10px,2.5vw,12px);font-weight:900;color:#4f3c27;
+ line-height:1.25;min-height:28px;display:grid;place-items:center;overflow-wrap:anywhere}
+.bots-trick-card .bots-face{display:block;width:100%;max-width:106px;height:auto;
+ border-radius:5px;box-shadow:0 3px 8px #2b22172d}
+.bots-trick-card small{font-size:clamp(9px,2.3vw,11px);font-weight:850;color:#5a6751;line-height:1.3}
+.bots-trick-card-winning small{color:#226542}
+.bots-trick-outcome{border-radius:13px;background:#e6f4df;border:1px solid #afcfad;
+ display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+ padding:12px 14px;font-size:14px;color:#285536}
+.bots-trick-outcome span{font-weight:850}
+.bots-coach-dialog .bots-coach-panel{position:static;z-index:auto;
+ max-width:none;width:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.bots-coach-dialog .bots-coach-message{background:#fff;font-size:13px}
+.bots-coach-dialog .bots-coach-message p{font-size:14px;line-height:1.6}
+.bots-coach-dialog .bots-coach-wait{display:block;padding:10px 0}
+.bots-coach-dialog .bots-coach-heading img{width:43px;height:43px}
+@media(max-width:390px){
+ .bots-page:not(.bots-page-start):not(:has(.bots-hand)){--bots-hand-height:0px}
+.bots-page:not(.bots-page-start)>.bots-hud{grid-row:1}
+.bots-page:not(.bots-page-start)>.bots-quick-actions{grid-row:2}
+.bots-page:not(.bots-page-start)>.bots-scene{grid-row:3}
+.bots-page:not(.bots-page-start)>.bots-hand{grid-row:4}
+.bots-page:not(.bots-page-start)>.bots-tally{grid-row:5}
+.bots-quick-actions{padding:3px 7px;gap:5px}
+ .bots-quick-actions button{padding:4px 5px}
+ .bots-dialog-overlay{padding:8px}
+ .bots-dialog-card{padding:13px;border-radius:15px}
+ .bots-trick-card{padding:6px 2px}
+ .bots-trick-grid{gap:4px}
+}
+@media(orientation:landscape) and (max-height:490px){
+ .bots-page:not(.bots-page-start){--bots-quick-height:35px}
+ .bots-dialog-card{max-height:calc(100dvh - 14px)}
+}

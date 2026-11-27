@@ -91,3 +91,56 @@ Aufbauend auf Nutzerfeedback:
 - Einfache Lernziele pro Partie, klar getrennt vom Leistungsrating.
 - Erst nach gesonderter Kalibrierung stärkere strategische Tipps durch
   simulierte Fortsetzungen, ohne die UI bei langsamen Geräten zu blockieren.
+
+
+## Version 1.1 – Lesbare Fenster und letzter Stich (PWA 7.30)
+
+Die erste Version zeigte lange Wastl-Erklärungen als zusätzliche Zeile
+in einer **fest auf vier Bildschirmbereiche ausgelegten Vollbildansicht**.
+Auf kleinen Mobilgeräten wurden die Texte deshalb von den Handkarten
+überdeckt. Diese überlappende Darstellung wurde entfernt.
+
+### Neuer Bedienablauf
+
+- Unter der Spielkopfzeile liegen jetzt zwei unabhängig vom
+  Kartentisch erreichbare Bedienelemente: **💡 Wastl** (bei aktivem
+  Trainingsmodus) und **🃏 Letzter Stich** (bei allen Modi).
+- Wastl-Erklärungen stehen jederzeit bereit, werden aber zum Lesen
+  bewusst über den Wastl-Button geöffnet. So verdeckt im normalen
+  Spielablauf keine lange Erklärung die Karten oder Lege-Schaltflächen.
+- Ein geöffnetes Fenster ist **bildschirmfüllend abgedunkelt** und zeigt
+  einen gut lesbaren, scrollbaren Dialog mit Schließen- und Zurück-Button.
+  Die Escape-Taste schließt den Dialog ebenfalls.
+- Beim Öffnen pausieren automatische Botzüge. Nach dem Schließen
+  wird die unterbrochene Partie ohne Speicherstandsänderung fortgesetzt.
+- Ein angeforderter Kartentipp hebt die betreffende Karte weiterhin
+  auf der eigenen Hand hervor, nachdem der Wastl-Dialog geschlossen wird.
+
+### Der letzte Stich
+
+Der Button **🃏 Letzter Stich** ist auch beim freien Spiel erreichbar.
+Er zeigt den **zuletzt vollständig abgeschlossenen Stich der laufenden
+Runde** jederzeit erneut, selbst wenn bereits Karten des nächsten
+Stichs ausgespielt werden. Der Dialog enthält alle vier Karten in
+Spielreihenfolge, Spielernamen, den Sieger und die Augen. Die
+Kartenfolge stammt aus `game.tricks`, Augen und Gewinner werden beim
+Anzeigen mit `WastlEngine` erneut berechnet.
+
+Vor dem ersten abgeschlossenen Stich erscheint eine verständliche
+Leerstandsmeldung. Nach dem achten Stich bleibt die Anzeige aufrufbar,
+bis die nächste Runde begonnen wird. **Es werden keine fremden
+Handkarten gezeigt und keine Spielstände verändert.**
+
+### Technische Absicherung
+
+Das Vollbildraster hat jetzt **fünf explizite Zeilen**:
+Kopfzeile, schmale Hilfeleiste, Tischszene, Kartenhand und Guthaben.
+Die Dialoge liegen außerhalb dieser Zeilen und über dem Tisch.
+Die vorhandene flackerfreie Aktualisierung der Spielkarten bleibt erhalten.
+
+`node --test tests/wastl-last-trick.test.js`
+prüft Regelberechnung, Datenschutz, Menü- und Dialoganzeige,
+mobile Rasteraufteilung, Pausieren/Fortsetzen und Offline-Dateien.
+
+Alle vorhandenen lokalen Spielstände, Tarife und Statistiken bleiben
+im bisherigen Format erhalten.

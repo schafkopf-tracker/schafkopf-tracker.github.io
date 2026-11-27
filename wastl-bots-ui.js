@@ -3,7 +3,7 @@
  */
 (function(){
  'use strict';
- const B=window.WastlBots,E=window.WastlEngine,BANK=window.WastlBotBank,COINS=window.WastlBotCoins;
+ const B=window.WastlBots,E=window.WastlEngine,BANK=window.WastlBotBank,COINS=window.WastlBotCoins,TRICK=window.WastlLastTrick;
  const KEY='schafkopf-botspiel-v1';
  const POSITIONS={vh:'Vorhand',mh:'Mittelhand',hh:'Hinterhand',g:'Geber'};
  const SUITS={eichel:'Eichel',gras:'Gras',herz:'Herz',schell:'Schellen'};
@@ -11,7 +11,7 @@
  const face=(id,cls='')=>`<img draggable="false" class="bots-face ${cls}" src="./cards/${encodeURIComponent(id)}.webp" alt="${esc(id.replace('-',' '))}">`;
  let game=null,error='',timer=null,walletOpen=false,settingsOpen=false;
  let botJob=null,botJobSerial=0;
- let coachHint=null,coachFeedback=null;
+ let coachHint=null,coachFeedback=null,coachOpen=false,lastTrickOpen=false;
  const OPTIONS_KEY='schafkopf-botoptionen-v1';
  function readOptions(){let o={};try{o=JSON.parse(localStorage.getItem(OPTIONS_KEY)||'null')||{};}catch{}return {knock:o.knock!==false,shot:o.shot===true,coach:['beginner','advanced','free'].includes(o.coach)?o.coach:'free'};}
  function saveOptions(o){localStorage.setItem(OPTIONS_KEY,JSON.stringify(o));}
@@ -124,7 +124,7 @@
   return 'Neue Karten';
  }
  function schedule(){
-  if(timer!==null||!game||walletOpen||settingsOpen||typeof tab==='undefined'||tab!=='bots')return;
+  if(timer!==null||!game||walletOpen||settingsOpen||coachOpen||lastTrickOpen||typeof tab==='undefined'||tab!=='bots')return;
   const g=game;
   const botSpecial=(g.phase==='knocking'||g.phase==='shotOffer')&&B.currentActor(g)&&B.currentActor(g)!==g.mySeat;
   const botBid=g.phase==='bidding'&&B.bidderSeat(g)!==null&&B.bidderSeat(g)!==g.mySeat;
@@ -378,7 +378,44 @@
   </section>`;
  }
 
+
+ function quickActions(g){
+  const mode=readOptions().coach,hasCoach=mode!=='free'&&!!window.WastlCoach;
+  const showFeedback=coachFeedback?.game===g;
+  const showTip=coachHint?.game===g&&g.phase==='playing'&&g.turn===g.mySeat;
+  const title=showTip?'Tipp ansehen':showFeedback?'Rückmeldung ansehen':currentSpeaker(g)===g.mySeat?'Wastl erklärt':'Wastl';
+  const latest=TRICK?.inspect(g);
+  return '<nav class="bots-quick-actions" aria-label="Hilfen am Spieltisch">'
+   +(hasCoach?'<button type="button" class="bots-quick-coach" data-bots-coach-open aria-haspopup="dialog" aria-label="Wastls Trainingshilfe öffnen">💡 '+esc(title)+'</button>':'')
+   +'<button type="button" class="bots-quick-trick" data-bots-last-trick-open aria-haspopup="dialog">🃏 Letzter Stich'+(latest?' · '+latest.number:'')+'</button></nav>';
+ }
+ function lastTrickPanel(g){
+  if(!lastTrickOpen)return '';
+  const trick=TRICK?.inspect(g);
+  let body='<p class="bots-dialog-empty">In dieser Runde wurde noch kein Stich vollständig gespielt. Sobald vier Karten gelegt wurden, kannst du sie hier jederzeit ansehen.</p>';
+  if(trick){
+   const played=trick.cards.map(item=>{
+    const person=B.personAt(g,item.seat),label=person?.name||POSITIONS[item.seat];
+    return '<div class="bots-trick-card '+(item.winner?'bots-trick-card-winning':'')+'">'
+     +'<div class="bots-trick-seat">'+item.order+'. '+esc(label)+'</div>'+face(item.card)
+     +'<small>'+(item.winner?'🏆 Stichgewinner':esc(POSITIONS[item.seat]))+'</small></div>';
+   }).join('');
+   const winner=B.personAt(g,trick.winnerSeat)?.name||POSITIONS[trick.winnerSeat];
+   body='<p class="bots-dialog-subtitle">Die vier Karten in der Reihenfolge, in der sie gelegt wurden:</p>'
+    +'<div class="bots-trick-grid">'+played+'</div>'
+    +'<div class="bots-trick-outcome"><strong>🏆 '+esc(winner)+' gewinnt</strong>'
+    +'<span>'+trick.eyes+' Augen im Stich</span></div>';
+  }
+  return '<div class="bots-dialog-overlay bots-last-trick-overlay">'
+   +'<button type="button" class="bots-dialog-backdrop" data-bots-last-trick-close aria-label="Letzten Stich schließen"></button>'
+   +'<section class="bots-dialog-card bots-trick-dialog" role="dialog" aria-modal="true" aria-labelledby="bots-trick-dialog-title">'
+   +'<header class="bots-dialog-header"><h2 id="bots-trick-dialog-title">🃏 Letzter Stich'+(trick?' · Nr. '+trick.number:'')+'</h2>'
+   +'<button type="button" class="bots-dialog-close" data-bots-last-trick-close aria-label="Schließen">✕</button></header>'
+   +body+'<button type="button" class="bots-dialog-return" data-bots-last-trick-close>← Zurück zum Spiel</button>'
+   +'</section></div>';
+ }
  function coachPanel(g){
+  if(!coachOpen)return '';
   const mode=readOptions().coach,Coach=window.WastlCoach;
   if(mode==='free'||!Coach)return '';
   const view=Coach.publicView(g),myTurn=g.phase==='playing'&&g.turn===g.mySeat;
@@ -389,7 +426,7 @@
   const active=mode==='beginner'&&['bidding','chooseGame','knocking','shotOffer','playing'].includes(g.phase)&&
     (g.phase==='playing'?myTurn:(g.phase==='knocking'||g.phase==='shotOffer')?
     B.currentActor(g)===g.mySeat:B.bidderSeat(g)===g.mySeat);
-  return `<section class="bots-coach-panel" aria-label="Wastls Trainingshilfe">
+  return `<div class="bots-dialog-overlay bots-coach-overlay"><button type="button" class="bots-dialog-backdrop" data-bots-coach-close aria-label="Wastls Hilfe schließen"></button><section class="bots-dialog-card bots-coach-dialog" role="dialog" aria-modal="true" aria-labelledby="bots-coach-dialog-title"><header class="bots-dialog-header"><h2 id="bots-coach-dialog-title">Wastl erklärt</h2><button type="button" class="bots-dialog-close" data-bots-coach-close aria-label="Schließen">✕</button></header><div class="bots-coach-panel" aria-label="Wastls Trainingshilfe">
    <div class="bots-coach-heading"><img src="./wastl.png" alt="Wastl"><div><strong>Wastl trainiert mit dir</strong>
     <small>${mode==='beginner'?'🌱 Anfängerhilfe':'💡 Tipps auf Wunsch'} · Nicht für die Sternebewertung</small></div></div>
    ${active&&guidance?`<div class="bots-coach-message"><b>${esc(guidance.title)}</b><p>${esc(guidance.text)}</p></div>`:''}
@@ -398,7 +435,7 @@
    ${myTurn?`<div class="bots-coach-actions"><button type="button" data-bots-coach-hint>💡 Kartentipp von Wastl</button>
     <span>${mode==='beginner'?'Spielbare Karten sind bereits hervorgehoben.':'Tipps sind auf Wunsch verfügbar.'}</span></div>`:''}
    ${!active&&!tip&&!showReview&&!myTurn?'<small class="bots-coach-wait">Beobachte die Karten. Beim nächsten eigenen Zug kann Wastl dir helfen.</small>':''}
-  </section>`;
+  </div><button type="button" class="bots-dialog-return" data-bots-coach-close>← Zurück zu meinen Karten</button></section></div>`;
  }
  function priceReceipt(g,paid){
   if(!paid||!paid.tariff)return '';
@@ -468,14 +505,16 @@
     <span>Runde ${g.round} · ${esc(turnAnnouncement(g))}</span></div>
     <div class="bots-hud-actions"><button class="bots-settings-open" type="button" data-bots-settings title="Spieleinstellungen" aria-label="Spieleinstellungen">⚙</button><button class="bots-reset" type="button" data-bots-abandon aria-label="Partie verlassen">↺ Neu</button></div></header>
    ${error?`<div class="bots-error" role="alert">${esc(error)}</div>`:''}
+   ${quickActions(g)}
    ${board(g)}
    ${g.phase!=='noGame'&&g.phase!=='done'&&g.phase!=='finalTrick'?hand(g):''}
-   ${coachPanel(g)}
    <footer class="bots-tally bots-cash-tally"><span class="bots-your-cash">🪙 Du: <strong>${money(BANK.load().balances.you)}</strong></span>
     ${sc?`<span class="bots-eyes-tally">${sc.us}:${sc.them} Augen</span>`:''}
     <button type="button" class="bots-wallet-show" data-bots-wallet>Alle Guthaben</button></footer>
    ${walletOpen?walletPanel():''}
    ${settingsOpen?settingsPanel():''}
+   ${coachPanel(g)}
+   ${lastTrickPanel(g)}
   </section>`;
  }
  // Karten nicht erneut zeichnen: Das bisherige DOM bleibt erhalten, nur die
@@ -502,6 +541,7 @@
   // Kopf, Punkte und Bedienelemente dürfen aktualisiert werden; die Tischszene
   // und ihre Kartenbilder dagegen bleiben dieselben DOM-Elemente.
   swap('.bots-hud');
+  swap('.bots-quick-actions');
   const oldError=root.querySelector('.bots-error'),freshError=next.querySelector('.bots-error');
   if(oldError)oldError.remove();
   if(freshError)root.querySelector('.bots-hud')?.after(freshError);
@@ -575,21 +615,38 @@
   }else if(hand)hand.remove();
   else if(nextHand)root.querySelector('.bots-scene')?.after(nextHand);
   swap('.bots-tally');
-  swap('.bots-coach-panel');
+  swap('.bots-coach-overlay');
+  swap('.bots-last-trick-overlay');
   swap('.bots-wallet-overlay');
   swap('.bots-settings-overlay');
  }
  function click(e){
-  const b=e.target.closest('[data-bots-exit],[data-bots-new],[data-bots-abandon],[data-bots-round],[data-bots-choose],[data-bots-back],[data-bots-bid],[data-bots-pass],[data-bots-play],[data-bots-analyze],[data-bots-wallet],[data-bots-wallet-close],[data-bots-wallet-reset],[data-bots-settings],[data-bots-settings-close],[data-bots-setting-toggle],[data-bots-knock],[data-bots-shot],[data-bots-coach-mode],[data-bots-coach-hint]');
+  const b=e.target.closest('[data-bots-exit],[data-bots-new],[data-bots-abandon],[data-bots-round],[data-bots-choose],[data-bots-back],[data-bots-bid],[data-bots-pass],[data-bots-play],[data-bots-analyze],[data-bots-wallet],[data-bots-wallet-close],[data-bots-wallet-reset],[data-bots-settings],[data-bots-settings-close],[data-bots-setting-toggle],[data-bots-knock],[data-bots-shot],[data-bots-coach-mode],[data-bots-coach-hint],[data-bots-coach-open],[data-bots-coach-close],[data-bots-last-trick-open],[data-bots-last-trick-close]');
   if(!b||typeof tab==='undefined'||tab!=='bots')return;
   e.preventDefault();cancelTimer();
   try{
    error='';
+   if(b.hasAttribute('data-bots-coach-open')){
+    coachOpen=true;lastTrickOpen=false;renderApp();
+    document.querySelector('.bots-coach-dialog .bots-dialog-close')?.focus();return;
+   }
+   if(b.hasAttribute('data-bots-coach-close')){
+    coachOpen=false;renderApp();
+    document.querySelector('[data-bots-coach-open]')?.focus();return;
+   }
+   if(b.hasAttribute('data-bots-last-trick-open')){
+    lastTrickOpen=true;coachOpen=false;renderApp();
+    document.querySelector('.bots-trick-dialog .bots-dialog-close')?.focus();return;
+   }
+   if(b.hasAttribute('data-bots-last-trick-close')){
+    lastTrickOpen=false;renderApp();
+    document.querySelector('[data-bots-last-trick-open]')?.focus();return;
+   }
    if(b.hasAttribute('data-bots-coach-mode')){
     const mode=b.dataset.botsCoachMode;
     if(!['beginner','advanced','free'].includes(mode))throw Error('Ungültiger Trainingsmodus.');
     const options=readOptions();options.coach=mode;saveOptions(options);
-    coachHint=null;coachFeedback=null;renderApp();return;
+    coachHint=null;coachFeedback=null;coachOpen=false;lastTrickOpen=false;renderApp();return;
    }
    if(b.hasAttribute('data-bots-coach-hint')){
     if(!game||game.phase!=='playing'||game.turn!==game.mySeat||readOptions().coach==='free')return;
@@ -622,11 +679,11 @@
    }
    if(b.hasAttribute('data-bots-abandon')){
     if(game&&['knocking','shotOffer','playing','chooseGame','bidding','biddingResult'].includes(game.phase)&&!confirm('Laufende Runde wirklich beenden?')){schedule();return;}
-    game=null;coachHint=null;coachFeedback=null;
+    game=null;coachHint=null;coachFeedback=null;coachOpen=false;lastTrickOpen=false;
    }else if(b.hasAttribute('data-bots-new')){
-    game=B.create({knockEnabled:readOptions().knock,shotEnabled:readOptions().shot});game.cashEligible=true;walletOpen=false;settingsOpen=false;coachHint=null;coachFeedback=null;
+    game=B.create({knockEnabled:readOptions().knock,shotEnabled:readOptions().shot});game.cashEligible=true;walletOpen=false;settingsOpen=false;coachHint=null;coachFeedback=null;coachOpen=false;lastTrickOpen=false;
    }else if(b.hasAttribute('data-bots-round')){
-    game=B.nextRound(game,Math.random,{knockEnabled:readOptions().knock,shotEnabled:readOptions().shot});game.cashEligible=true;walletOpen=false;settingsOpen=false;coachHint=null;coachFeedback=null;
+    game=B.nextRound(game,Math.random,{knockEnabled:readOptions().knock,shotEnabled:readOptions().shot});game.cashEligible=true;walletOpen=false;settingsOpen=false;coachHint=null;coachFeedback=null;coachOpen=false;lastTrickOpen=false;
    }else if(b.hasAttribute('data-bots-choose')){
     if(game.auctionStage==='opening')B.declareInterest(game,true);
     else B.chooseToPlay(game);
@@ -663,6 +720,12 @@
   }catch(ex){error=String(ex?.message||ex);renderApp();}
  }
  document.addEventListener('click',click);
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||typeof tab==='undefined'||tab!=='bots'||(!coachOpen&&!lastTrickOpen))return;
+  e.preventDefault();cancelTimer();
+  const wasCoach=coachOpen;coachOpen=false;lastTrickOpen=false;renderApp();
+  document.querySelector(wasCoach?'[data-bots-coach-open]':'[data-bots-last-trick-open]')?.focus();
+ });
  // Die perspektivische Szenengrafik ist optional: Solange sie nicht geladen
  // werden kann, bleiben die einzelnen Originalportraits über dem Holztisch sichtbar.
  document.addEventListener('load',event=>{
