@@ -176,11 +176,14 @@ test('Escape schließt das Popup und setzt die Runde fort',()=>{
  assert.ok(!ui.getHtml().includes('bots-last-trick-overlay'));
  assert.equal(ui.timers.length,2);
 });
-test('Fuenf sauber getrennte Vollbildzeilen verhindern Überlagerung der Handkarten',()=>{
+test('Holztisch reicht wieder bis zum Guthaben, Handkarten schweben darüber',()=>{
  const css=fs.readFileSync(path.join(__dirname,'../wastl-coach.css'),'utf8');
- assert.match(css,/grid-template-rows:var\(--bots-hud-height\) var\(--bots-quick-height\) minmax\(0,1fr\) var\(--bots-hand-height\) var\(--bots-tally-height\)/);
- assert.match(css,/bots-page:not\(\.bots-page-start\)>.bots-hand\{grid-row:4\}/);
- assert.match(css,/bots-page:not\(\.bots-page-start\)>.bots-tally\{grid-row:5\}/);
+ assert.match(css,/grid-template-rows:var\(--bots-hud-height\) var\(--bots-quick-height\) minmax\(0,1fr\) var\(--bots-tally-height\)/);
+ assert.match(css,/bots-page:not\(\.bots-page-start\)>.bots-scene\{grid-row:3\}/);
+ assert.match(css,/bots-page:not\(\.bots-page-start\)>.bots-tally\{grid-row:4\}/);
+ assert.match(css,/bots-page:not\(\.bots-page-start\)>.bots-hand\{[\s\S]*?position:absolute;[\s\S]*?bottom:var\(--bots-tally-height\);[\s\S]*?grid-row:auto;[\s\S]*?background:transparent;/);
+ assert.ok(!css.includes('grid-row:5'));
+ assert.ok(!css.includes('var(--bots-hand-height) var(--bots-tally-height)'));
  assert.match(css,/\.bots-dialog-overlay\{[\s\S]*position:fixed;inset:0;z-index:250/);
  assert.match(css,/\.bots-trick-grid\{display:grid;grid-template-columns:repeat\(4/);
 });

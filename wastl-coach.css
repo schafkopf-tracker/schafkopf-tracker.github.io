@@ -32,11 +32,31 @@
 }
 
 
-/* Stammtisch 7.30: Trainer und letzter Stich aus dem Kartenfaecher heraus.
- * Fuenf echte Rasterzeilen statt einer unkontrollierten Coach-Zusatzzeile. */
+/* Stammtisch 7.31: Nur die schmale Hilfsleiste ist eine neue Grid-Zeile.
+ * Die Handkarten schweben wieder direkt ueber der Holz-Tischszene.
+ * Vier Grid-Zeilen: Kopf / Aktionen / durchgehender Tisch / Guthaben. */
 .bots-page:not(.bots-page-start){
  --bots-quick-height:clamp(38px,5.5dvh,46px);
- grid-template-rows:var(--bots-hud-height) var(--bots-quick-height) minmax(0,1fr) var(--bots-hand-height) var(--bots-tally-height);
+ grid-template-rows:var(--bots-hud-height) var(--bots-quick-height) minmax(0,1fr) var(--bots-tally-height);
+}
+.bots-page:not(.bots-page-start)>.bots-hud{grid-row:1}
+.bots-page:not(.bots-page-start)>.bots-quick-actions{grid-row:2}
+.bots-page:not(.bots-page-start)>.bots-scene{grid-row:3}
+.bots-page:not(.bots-page-start)>.bots-tally{grid-row:4}
+.bots-page:not(.bots-page-start)>.bots-hand{
+ position:absolute;
+ left:0;right:0;top:auto;
+ bottom:var(--bots-tally-height);
+ grid-row:auto;
+ height:var(--bots-hand-height-live);
+ background:transparent;
+ box-shadow:none;
+ z-index:35;
+ pointer-events:none;
+}
+.bots-page:not(.bots-page-start)>.bots-hand .bots-hand-row{
+ background:transparent;
+ pointer-events:auto;
 }
 .bots-quick-actions{
  display:flex;align-items:center;justify-content:center;gap:8px;
@@ -108,13 +128,7 @@
 .bots-coach-dialog .bots-coach-wait{display:block;padding:10px 0}
 .bots-coach-dialog .bots-coach-heading img{width:43px;height:43px}
 @media(max-width:390px){
- .bots-page:not(.bots-page-start):not(:has(.bots-hand)){--bots-hand-height:0px}
-.bots-page:not(.bots-page-start)>.bots-hud{grid-row:1}
-.bots-page:not(.bots-page-start)>.bots-quick-actions{grid-row:2}
-.bots-page:not(.bots-page-start)>.bots-scene{grid-row:3}
-.bots-page:not(.bots-page-start)>.bots-hand{grid-row:4}
-.bots-page:not(.bots-page-start)>.bots-tally{grid-row:5}
-.bots-quick-actions{padding:3px 7px;gap:5px}
+ .bots-quick-actions{padding:3px 7px;gap:5px}
  .bots-quick-actions button{padding:4px 5px}
  .bots-dialog-overlay{padding:8px}
  .bots-dialog-card{padding:13px;border-radius:15px}
